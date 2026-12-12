@@ -65,5 +65,3 @@ jobs:
         with:
           name: stalker-apk
           path: stalker-apk.zip
-          if-no-files-f
-          ound: error
