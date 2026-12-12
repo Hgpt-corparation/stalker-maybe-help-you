@@ -18,27 +18,24 @@ jobs:
 
       - name: Install Nix
         uses: cachix/install-nix-action@v31
-        with:
-          github_access_token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Build setup service
-        shell: nix develop . -c bash -e {0}
+        shell: bash
         run: |
-          cd setup_service
-          cargo ndk -t arm64-v8a -t armeabi-v7a -t x86_64 build --release
-          cp target/aarch64-linux-android/release/setup_service ../assets/binaries/setup_service64
-          cp target/armv7-linux-androideabi/release/setup_service ../assets/binaries/setup_service32
-          cp target/x86_64-linux-android/release/setup_service ../assets/binaries/setup_service_x86_64
-
-      - name: Build Flutter APK
-        shell: nix develop . -c bash -e {0}
-        run: |
-          flutter pub get
-          flutter build --release --split-per-abi
+          nix develop . --command bash -euo pipefail -c '
+            cd setup_service
+            cargo ndk -t arm64-v8a -t armeabi-v7a -t x86_64 build --release
+            cp target/aarch64-linux-android/release/setup_service ../assets/binaries/setup_service64
+            cp target/armv7-linux-androideabi/release/setup_service ../assets/binaries/setup_service32
+            cp target/x86_64-linux-android/release/setup_service ../assets/binaries/setup_service_x86_64
+            cd ..
+            flutter pub get
+            flutter build --release --split-per-abi
+          '
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: stalker-apk
-          path: build/app/outputs/flutter-
-          apk/*.apk
+          path: "build/app/outputs/flutter-ap
+          k/*.apk"
