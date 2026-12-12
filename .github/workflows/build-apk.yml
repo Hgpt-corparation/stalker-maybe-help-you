@@ -40,5 +40,5 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: stalker-apk
-          path: build/app/outputs/flutter-a
-          pk/*.apk
+          path: build/app/outputs/flutter-
+          apk/*.apk
