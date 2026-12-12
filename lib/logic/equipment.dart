@@ -43,7 +43,8 @@ class UpgradeDelivery {
 enum RecipeEnchantmentTier {
   simple("Simple"),
   medium("Medium"),
-  mythical("Mythical");
+  mythical("Mythical"),
+  complex("Complex");
 
   final String name;
   const RecipeEnchantmentTier(this.name);
