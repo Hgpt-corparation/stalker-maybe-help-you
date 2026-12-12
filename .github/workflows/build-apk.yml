@@ -14,28 +14,63 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v5
+        uses: actions/checkout@v4
 
       - name: Install Nix
         uses: cachix/install-nix-action@v31
+        with:
+          github_access_token: ${{ secrets.GITHUB_TOKEN }}
+          extra_nix_config: |
+            experimental-features = nix-command flakes
+            accept-flake-config = true
 
-      - name: Build setup service
-        shell: bash
+      - name: Build Rust and Flutter
         run: |
           nix develop . --command bash -euo pipefail -c '
             cd setup_service
+
             cargo ndk -t arm64-v8a -t armeabi-v7a -t x86_64 build --release
-            cp target/aarch64-linux-android/release/setup_service ../assets/binaries/setup_service64
-            cp target/armv7-linux-androideabi/release/setup_service ../assets/binaries/setup_service32
-            cp target/x86_64-linux-android/release/setup_service ../assets/binaries/setup_service_x86_64
+
+            cp target/aarch64-linux-android/release/setup_service \
+              ../assets/binaries/setup_service64
+
+            cp target/armv7-linux-androideabi/release/setup_service \
+              ../assets/binaries/setup_service32
+
+            cp target/x86_64-linux-android/release/setup_service \
+              ../assets/binaries/setup_service_x86_64
+
             cd ..
+
             flutter pub get
             flutter build --release --split-per-abi
           '
+
+      - name: Package APK files
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          from zipfile import ZipFile, ZIP_DEFLATED
+
+          apk_dir = Path("build") / "app" / "outputs" / "flutter-apk"
+          apk_files = list(apk_dir.glob("*.apk"))
+
+          if not apk_files:
+              raise SystemExit("ERROR: No APK files were generated")
+
+          with ZipFile("stalker-apk.zip", "w", ZIP_DEFLATED) as archive:
+              for apk in apk_files:
+                  archive.write(apk, apk.name)
+
+          print("APK files packaged:")
+          for apk in apk_files:
+              print(apk.name)
+          PY
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: stalker-apk
-          path: "build/app/outputs/flutter-ap
-          k/*.apk"
+          path: stalker-apk.zip
+          if-no
+          -files-found: error
