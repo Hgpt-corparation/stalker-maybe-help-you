@@ -1,0 +1,40 @@
+
+name: Build Stalker APK
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Install Nix
+        uses: DeterminateSystems/nix-installer-action@v23
+
+      - name: Build Android APK
+        run: |
+          nix develop . --command bash -euo pipefail -c '
+            cd setup_service
+            cargo ndk -t arm64-v8a -t armeabi-v7a -t x86_64 build --release
+            cp target/aarch64-linux-android/release/setup_service ../assets/binaries/setup_service64
+            cp target/armv7-linux-androideabi/release/setup_service ../assets/binaries/setup_service32
+            cp target/x86_64-linux-android/release/setup_service ../assets/binaries/setup_service_x86_64
+            cd ..
+            flutter pub get
+            flutter build --release --split-per-abi
+          '
+
+      - name: Upload APK files
+        uses: actions/upload-artifact@v4
+        with:
+          name: stalker-apk
+          path: build/app/outputs/flutter-a
+          pk/*.apk
